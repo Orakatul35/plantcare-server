@@ -9,6 +9,8 @@ const port = process.env.PORT || 5500;
 //
 
 
+
+
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@phlearner.tk4afnk.mongodb.net/?retryWrites=true&w=majority&appName=PHLearner`;
 
 // const uri = "mongodb+srv://<db_username>:<db_password>@phlearner.tk4afnk.mongodb.net/?retryWrites=true&w=majority&appName=PHLearner";
@@ -28,6 +30,20 @@ async function run() {
     await client.connect();
 
     const plantsCollection=client.db('plantsDB').collection('plants')
+
+    app.get('/plants', async(req,res)=>{
+      // const cursor= plantsCollection.find();
+      // const result= await cursor.toArray();
+      const result=await plantsCollection.find().toArray();
+      res.send(result);
+    })
+
+    app.get("/plants/:id", async (req, res) => {
+  const id = req.params.id;
+  const plant = await db.collection("plants").findOne({ _id: new ObjectId(id) });
+  res.send(plant);
+});
+
 
     app.post('/plants', async(req,res)=>{
       const newPlant =req.body;
