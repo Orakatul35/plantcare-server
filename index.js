@@ -1,74 +1,112 @@
 const express = require('express');
 const cors = require('cors');
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 require('dotenv').config();
+
 const app = express();
 const port = process.env.PORT || 5500;
 
-//
-//
+// Middleware
+app.use(cors());
+app.use(express.json());
 
-
-
-
+// MongoDB URI and client setup
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@phlearner.tk4afnk.mongodb.net/?retryWrites=true&w=majority&appName=PHLearner`;
 
-// const uri = "mongodb+srv://<db_username>:<db_password>@phlearner.tk4afnk.mongodb.net/?retryWrites=true&w=majority&appName=PHLearner";
-
-// Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
     strict: true,
     deprecationErrors: true,
-  }
+  },
 });
 
 async function run() {
   try {
-    // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
 
-    const plantsCollection=client.db('plantsDB').collection('plants')
+    const db = client.db('plantsDB');
+    const plantsCollection = db.collection('plants');
 
-    app.get('/plants', async(req,res)=>{
-      // const cursor= plantsCollection.find();
-      // const result= await cursor.toArray();
-      const result=await plantsCollection.find().toArray();
-      res.send(result);
-    })
+    // GET All plants or filter by user email
+    app.get('/plants', async (req, res) => {
+      const email = req.query.email;
+      let query = {};
+      if (email) {
+        query.userEmail = email;
+      }
+      try {
+        const result = await plantsCollection.find(query).toArray();
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: 'Failed to fetch plants' });
+      }
+    });
 
-    app.get("/plants/:id", async (req, res) => {
-  const id = req.params.id;
-  const plant = await db.collection("plants").findOne({ _id: new ObjectId(id) });
-  res.send(plant);
-});
+    // GET single plant by ID
+    app.get('/plants/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+        const result = await plantsCollection.findOne({ _id: new ObjectId(id) });
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: 'Invalid ID or fetch error' });
+      }
+    });
 
+    // POST a new plant
+    app.post('/plants', async (req, res) => {
+      try {
+        const newPlant = req.body;
+        const result = await plantsCollection.insertOne(newPlant);
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: 'Failed to add plant' });
+      }
+    });
 
-    app.post('/plants', async(req,res)=>{
-      const newPlant =req.body;
-      console.log(newPlant);
-      const result=await plantsCollection.insertOne(newPlant)
-      res.send(result);
-    })
-    // Send a ping to confirm a successful connection
+    // PUT (Update) a plant
+    app.put('/plants/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+        const updatedPlant = req.body;
+        const result = await plantsCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updatedPlant }
+        );
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: 'Failed to update plant' });
+      }
+    });
+
+    // DELETE a plant
+    app.delete('/plants/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+        const result = await plantsCollection.deleteOne({ _id: new ObjectId(id) });
+        res.send(result);
+      } catch (err) {
+        res.status(500).send({ error: 'Failed to delete plant' });
+      }
+    });
+
+    // Ping MongoDB connection
     await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
-  } finally {
-    // Ensures that the client will close when you finish/error
-    // await client.close();
+    console.log("MongoDB Connected!");
+  } catch (err) {
+    console.error("MongoDB Connection Error:", err);
   }
 }
+
 run().catch(console.dir);
 
-
-app.use(cors());
-app.use(express.json());
-
+// Root Route
 app.get('/', (req, res) => {
-  res.send('Plant Server is Getting ready')
+  res.send('Plant Server is Ready!');
 });
 
+// Start Server
 app.listen(port, () => {
-  console.log(`Plant server is running on port ${port}`)
+  console.log(`Server running at http://localhost:${port}`);
 });
