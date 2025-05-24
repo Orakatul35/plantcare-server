@@ -26,7 +26,7 @@ async function run() {
     await client.connect();
     const plantsCollection = client.db('plantsDB').collection('plants');
 
-    // ✅ GET all plants or filtered by email
+    // GET all plants or filtered by email
     app.get('/plants', async (req, res) => {
       const email = req.query.email;
       let query = {};
@@ -44,14 +44,14 @@ async function run() {
       res.send(result);
     });
 
-    // ✅ POST a new plant
+    // POST a new plant
     app.post('/plants', async (req, res) => {
       const newPlant = req.body;
       const result = await plantsCollection.insertOne(newPlant);
       res.send(result);
     });
 
-    // ✅ DELETE a plant by ID
+    // DELETE a plant by ID
     app.delete('/plants/:id', async (req, res) => {
       const id = req.params.id;
       const result = await plantsCollection.deleteOne({ _id: new ObjectId(id) });
