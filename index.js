@@ -1,7 +1,7 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
-require('dotenv').config();
 const app = express();
 const port = process.env.PORT || 5500;
 
@@ -23,7 +23,7 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-    await client.connect();
+    // await client.connect();
     const plantsCollection = client.db('plantsDB').collection('plants');
 
     // GET all plants or filtered by email
@@ -79,7 +79,7 @@ async function run() {
     });
 
     // Connection confirmation
-    await client.db("admin").command({ ping: 1 });
+    // await client.db("admin").command({ ping: 1 });
     console.log("Connected to MongoDB Atlas");
   } finally {
     // You can keep the connection open for dev
