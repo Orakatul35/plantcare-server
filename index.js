@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 require('dotenv').config();
-
 const app = express();
 const port = process.env.PORT || 5500;
 
@@ -12,101 +11,72 @@ app.use(express.json());
 
 // MongoDB URI and client setup
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@phlearner.tk4afnk.mongodb.net/?retryWrites=true&w=majority&appName=PHLearner`;
-
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
     strict: true,
     deprecationErrors: true,
-  },
+  }
 });
 
 async function run() {
   try {
     await client.connect();
+    const plantsCollection = client.db('plantsDB').collection('plants');
 
-    const db = client.db('plantsDB');
-    const plantsCollection = db.collection('plants');
-
-    // GET All plants or filter by user email
+    // Get all plants
     app.get('/plants', async (req, res) => {
-      const email = req.query.email;
-      let query = {};
-      if (email) {
-        query.userEmail = email;
-      }
-      try {
-        const result = await plantsCollection.find(query).toArray();
-        res.send(result);
-      } catch (err) {
-        res.status(500).send({ error: 'Failed to fetch plants' });
-      }
+      const result = await plantsCollection.find().toArray();
+      res.send(result);
     });
 
-    // GET single plant by ID
+    // Get single plant by ID
     app.get('/plants/:id', async (req, res) => {
-      try {
-        const id = req.params.id;
-        const result = await plantsCollection.findOne({ _id: new ObjectId(id) });
-        res.send(result);
-      } catch (err) {
-        res.status(500).send({ error: 'Invalid ID or fetch error' });
-      }
+      const id = req.params.id;
+      const result = await plantsCollection.findOne({ _id: new ObjectId(id) });
+      res.send(result);
     });
 
-    // POST a new plant
+    // Add new plant
     app.post('/plants', async (req, res) => {
-      try {
-        const newPlant = req.body;
-        const result = await plantsCollection.insertOne(newPlant);
-        res.send(result);
-      } catch (err) {
-        res.status(500).send({ error: 'Failed to add plant' });
-      }
+      const newPlant = req.body;
+      const result = await plantsCollection.insertOne(newPlant);
+      res.send(result);
     });
 
-    // PUT (Update) a plant
+    // Update existing plant
     app.put('/plants/:id', async (req, res) => {
-      try {
-        const id = req.params.id;
-        const updatedPlant = req.body;
-        const result = await plantsCollection.updateOne(
-          { _id: new ObjectId(id) },
-          { $set: updatedPlant }
-        );
-        res.send(result);
-      } catch (err) {
-        res.status(500).send({ error: 'Failed to update plant' });
-      }
+      const id = req.params.id;
+      const updatedPlant = req.body;
+
+      const result = await plantsCollection.updateOne(
+        { _id: new ObjectId(id) },
+        { $set: updatedPlant }
+      );
+      res.send(result);
     });
 
-    // DELETE a plant
+    // Delete a plant
     app.delete('/plants/:id', async (req, res) => {
-      try {
-        const id = req.params.id;
-        const result = await plantsCollection.deleteOne({ _id: new ObjectId(id) });
-        res.send(result);
-      } catch (err) {
-        res.status(500).send({ error: 'Failed to delete plant' });
-      }
+      const id = req.params.id;
+      const result = await plantsCollection.deleteOne({ _id: new ObjectId(id) });
+      res.send(result);
     });
 
-    // Ping MongoDB connection
     await client.db("admin").command({ ping: 1 });
-    console.log("MongoDB Connected!");
+    console.log("Connected to MongoDB!");
   } catch (err) {
-    console.error("MongoDB Connection Error:", err);
+    console.error("MongoDB connection error:", err);
   }
 }
 
 run().catch(console.dir);
 
-// Root Route
+// Root route
 app.get('/', (req, res) => {
   res.send('Plant Server is Ready!');
 });
 
-// Start Server
 app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+  console.log(`Server is running on http://localhost:${port}`);
 });
